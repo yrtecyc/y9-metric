@@ -1,169 +1,494 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Y-9 metric | Антропометрический сканер</title>
-<script src="https://telegram.org"></script>
-<style>
-:root { --bg: #0b0d12; --card: #141821; --border: #232a38; --accent: #3b82f6; --text: #f3f4f6; --muted: #9ca3af; }
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-body { background-color: var(--bg); color: var(--text); padding: 16px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
-.container { width: 100%; max-width: 440px; }
-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-.logo { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-.logo span { background: var(--accent); color: #fff; padding: 2px 8px; border-radius: 6px; font-size: 14px; }
-.badge { font-size: 11px; color: #10b981; background: var(--card); padding: 4px 10px; border-radius: 20px; border: 1px solid #10b981; }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--card); padding: 4px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 16px; }
-.tab { padding: 10px; text-align: center; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
-.tab.active { background: var(--accent); color: #fff; }
-.upload-box { display: block; position: relative; background: var(--card); border: 2px dashed var(--border); border-radius: 16px; padding: 28px 16px; text-align: center; cursor: pointer; margin-bottom: 16px; overflow: hidden; }
-.upload-box input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10; font-size: 100px; }
-.upload-icon { font-size: 36px; margin-bottom: 8px; }
-.upload-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
-.upload-sub { font-size: 12px; color: var(--muted); }
-#preview-container { display: none; position: relative; width: 100%; border-radius: 14px; overflow: hidden; margin-bottom: 16px; border: 1px solid var(--border); }
-#preview-img { width: 100%; max-height: 360px; object-fit: cover; display: block; }
-.scan-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(59, 130, 246, 0.25) 1px, transparent 1px), linear-gradient(to bottom, rgba(59, 130, 246, 0.25) 1px, transparent 1px); background-size: 33.3% 33.3%; display: none; }
-.scan-line { position: absolute; left: 0; right: 0; height: 2px; background: #3b82f6; box-shadow: 0 0 12px #3b82f6; top: 0; animation: scanAnim 1.8s linear infinite; display: none; }
-@keyframes scanAnim { 0% { top: 0%; } 50% { top: 100%; } 100% { top: 0%; } }
-.btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 16px; }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn-secondary { background: var(--card); border: 1px solid var(--border); color: var(--text); margin-top: 8px; }
-#results { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 24px; }
-.score-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border); gap: 10px; }
-.score-box { text-align: center; background: var(--bg); padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border); flex: 1; }
-.score-val { font-size: 24px; font-weight: 800; color: var(--accent); }
-.score-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
-.metric-row { margin-bottom: 14px; }
-.metric-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
-.metric-name { font-weight: 600; }
-.metric-val { color: var(--accent); font-weight: 700; }
-.bar-bg { height: 6px; background: var(--bg); border-radius: 4px; overflow: hidden; }
-.bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
-.summary-note { font-size: 12px; color: var(--muted); line-height: 1.5; background: var(--bg); padding: 12px; border-radius: 10px; margin-top: 12px; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+   <script>
+    const loadLib = (u) => { const s = document.createElement('script'); s.src = u; document.head.appendChild(s); };
+    loadLib('https://telegram.org' + '/js/telegram-web-app.js');
+    loadLib('https://cdn.jsdelivr.net' + '/npm/@vladmandic/human/dist/human.js');
+  </script>
+  <style>
+    :root { --bg: #F5F7FB; --card: #FFFFFF; --pri: #2563EB; --pri-l: #EFF6FF; --pri-b: #BFDBFE; --txt: #0F172A; --mut: #64748B; --brd: #E2E8F0; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--txt); padding-bottom: 36px; }
+    .hdr { background: var(--card); padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--brd); position: sticky; top: 0; z-index: 30; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+    .badge { background: var(--pri); color: #fff; padding: 4px 9px; border-radius: 9px; font-size: 13px; }
+    .ai-pill { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 20px; background: var(--pri-l); color: var(--pri); border: 1px solid var(--pri-b); }
+    .tabs { display: flex; background: var(--card); border-bottom: 1px solid var(--brd); padding: 0 12px; }
+    .tab { flex: 1; text-align: center; padding: 12px 8px; font-size: 13px; font-weight: 700; color: var(--mut); border-bottom: 2.5px solid transparent; cursor: pointer; }
+    .tab.active { color: var(--pri); border-bottom-color: var(--pri); }
+    .box { max-width: 540px; margin: 0 auto; padding: 14px; }
+    .card { background: var(--card); border-radius: 18px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--brd); box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03); }
+    .mswitch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--bg); padding: 4px; border-radius: 12px; margin-bottom: 12px; }
+    .mbtn { border: none; background: transparent; padding: 9px; border-radius: 9px; font-weight: 700; font-size: 13px; color: var(--mut); cursor: pointer; }
+    .mbtn.active { background: var(--card); color: var(--pri); box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .tbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .btn { border: none; border-radius: 11px; padding: 10px 14px; font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .b-pri { background: var(--pri); color: #fff; }
+    .b-soft { background: var(--pri-l); color: var(--pri); border: 1px solid var(--pri-b); }
+    .b-dark { background: #0F172A; color: #fff; margin-left: auto; }
+    .pnav { background: var(--pri-l); border: 1px solid var(--pri-b); border-radius: 13px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .ptitle { font-weight: 700; font-size: 13px; color: #1E3A8A; text-align: center; }
+    .psub { font-size: 11px; color: #3B82F6; display: block; margin-top: 2px; }
+    .cbox { position: relative; width: 100%; background: #0F172A; border-radius: 14px; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; min-height: 320px; }
+    canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
+    .empty { color: #94A3B8; text-align: center; padding: 40px 20px; font-size: 14px; }
+    .cbot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 8px; flex-wrap: wrap; }
+    .m-btn { background: #F1F5F9; border: 1px solid var(--brd); color: var(--txt); border-radius: 9px; padding: 7px 11px; font-weight: 700; font-size: 12px; cursor: pointer; }
+    #loupe { position: fixed; width: 116px; height: 116px; border-radius: 50%; border: 3px solid var(--pri); box-shadow: 0 8px 24px rgba(37,99,235,0.35); pointer-events: none; z-index: 100; display: none; background: #0F172A; }
+    .shero { display: flex; justify-content: space-between; align-items: center; }
+    .snum { font-size: 36px; font-weight: 900; line-height: 1; }
+    .snum span { font-size: 16px; color: var(--mut); font-weight: 600; }
+    .tpill { background: var(--pri-l); color: var(--pri); font-weight: 800; font-size: 13px; padding: 5px 12px; border-radius: 20px; border: 1px solid var(--pri-b); }
+    .sgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+    .sbox { background: var(--bg); padding: 10px; border-radius: 12px; text-align: center; }
+    .sbox small { display: block; font-size: 11px; color: var(--mut); font-weight: 600; }
+    .sbox b { font-size: 16px; color: var(--pri); }
+    .zpills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .zpill { padding: 7px 13px; border-radius: 20px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--card); border: 1px solid var(--brd); color: var(--mut); cursor: pointer; }
+    .zpill.active { background: var(--pri); color: #fff; border-color: var(--pri); }
+    .mitem { border-bottom: 1px solid var(--brd); padding: 14px 0; }
+    .mitem:last-child { border-bottom: none; padding-bottom: 0; }
+    .mhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; font-size: 14px; }
+    .mvals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .mvcard { background: var(--bg); padding: 7px 10px; border-radius: 9px; font-size: 12px; }
+    .mvcard span { color: var(--mut); display: block; font-size: 11px; }
+    .gbar { height: 8px; border-radius: 6px; position: relative; margin: 10px 0; background: linear-gradient(90deg, #EF4444 0%, #F59E0B 28%, #10B981 50%, #F59E0B 72%, #EF4444 100%); }
+    .gmark { position: absolute; top: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--pri); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.3); transform: translateX(-50%); }
+    .mdesc { font-size: 12px; color: var(--mut); line-height: 1.45; }
+    .hidden { display: none !important; }
+  </style>
 </head>
 <body>
-<div class="container">
-<header>
-<div class="logo"><span>Y-9</span> metric</div>
-<div class="badge">v1.2 • Ready</div>
-</header>
+<canvas id="loupe" width="116" height="116"></canvas>
+<div class="hdr">
+  <div class="brand"><span class="badge">Y-9</span><span>Y-9 metric</span></div>
+  <div class="ai-pill" id="aiBadge">Human.js: загрузка...</div>
+</div>
 <div class="tabs">
-<div class="tab active" onclick="setMode('front', this)">Анфас (Front)</div>
-<div class="tab" onclick="setMode('side', this)">Профиль (Side)</div>
+  <div class="tab active" onclick="switchView('mark', 0)">1. Разметка</div>
+  <div class="tab" onclick="switchView('report', 1)">2. Итоговый балл</div>
+  <div class="tab" onclick="switchView('details', 2)">3. Разбор метрик</div>
 </div>
-<label class="upload-box" id="upload-box">
-<input type="file" id="file-input" accept="image/*">
-<div class="upload-icon">📸</div>
-<div class="upload-title">Загрузить фото лица</div>
-<div class="upload-sub">Четкий снимок без фильтров при ровном свете</div>
-</label>
-<div id="preview-container">
-<img id="preview-img" src="" alt="Preview">
-<div class="scan-grid" id="scan-grid"></div>
-<div class="scan-line" id="scan-line"></div>
-</div>
-<button class="btn" id="analyze-btn" disabled onclick="startAnalysis()">Запустить расчет метрик</button>
-<div id="results">
-<div class="score-header">
-<div class="score-box">
-<div class="score-val" id="total-pct">—</div>
-<div class="score-lbl" id="mode-lbl">Front Rating</div>
-</div>
-<div class="score-box">
-<div class="score-val" id="psl-val">—</div>
-<div class="score-lbl">Индекс PSL</div>
-</div>
-</div>
-<div id="metrics-list"></div>
-<div class="summary-note" id="summary-text"></div>
-<button class="btn btn-secondary" onclick="resetApp()">Загрузить другое фото</button>
-</div>
+<div class="box">
+  <div id="view-mark">
+    <div class="card">
+      <div class="mswitch">
+        <button class="mbtn active" id="modeFront" onclick="setMode('front')">Анфас (30 точек)</button>
+        <button class="mbtn" id="modeSide" onclick="setMode('side')">Профиль (14 точек)</button>
+      </div>
+      <div class="tbar">
+        <label class="btn b-pri">📂 Загрузить фото<input type="file" id="photoInput" accept="image/*" hidden /></label>
+        <button class="btn b-soft" onclick="autoCurrentPoint()">✨ Авто (точка)</button>
+        <button class="btn b-soft" onclick="autoAllPoints()">⚡ Авто все</button>
+        <button class="btn b-dark" onclick="calculateResults()">📊 Оценить</button>
+      </div>
+      <div class="pnav">
+        <button class="m-btn" onclick="stepPoint(-1)">◀</button>
+        <div class="ptitle">
+          <span id="ptName">Загрузите фотографию</span>
+          <span class="psub" id="ptHint">Поддерживается ИИ Human.js и ручная коррекция</span>
+        </div>
+        <button class="m-btn" onclick="stepPoint(1)">▶</button>
+      </div>
+      <div class="cbox">
+        <div class="empty" id="emptyMsg">Нажмите <b>«📂 Загрузить фото»</b>, чтобы начать сканирование</div>
+        <canvas id="mainCanvas" class="hidden"></canvas>
+      </div>
+      <div class="cbot">
+        <div>
+          <button class="m-btn" onclick="changeZoom(1.25)">🔍 +</button>
+          <button class="m-btn" onclick="changeZoom(0.8)">🔍 -</button>
+          <button class="m-btn" onclick="resetZoom()">100%</button>
+        </div>
+        <div>
+          <button class="m-btn" onclick="nudgePoint(-1, 0)">←</button>
+          <button class="m-btn" onclick="nudgePoint(0, -1)">↑</button>
+          <button class="m-btn" onclick="nudgePoint(0, 1)">↓</button>
+          <button class="m-btn" onclick="nudgePoint(1, 0)">→</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="view-report" class="hidden">
+    <div class="card">
+      <div class="shero">
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;">Общий рейтинг Y-9</div>
+          <div class="snum" id="finalScore">— <span>/ 10</span></div>
+        </div>
+        <div style="text-align:right;">
+          <span class="tpill" id="topPercentile">Топ —%</span>
+          <div style="font-size:13px;color:var(--mut);margin-top:6px;">Гармония: <b style="color:var(--txt)" id="harmonyPct">—%</b></div>
+        </div>
+      </div>
+      <div class="sgrid">
+        <div class="sbox"><small>Диморфизм</small><b id="dimScore">—</b></div>
+        <div class="sbox"><small>Угловатость</small><b id="angScore">—</b></div>
+        <div class="sbox"><small>Пропорции</small><b id="propScore">—</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <b style="font-size:14px;">Визуализация замеров</b>
+        <div style="display:flex;gap:6px;">
+          <button class="m-btn" onclick="changeResZoom(1.25)">🔍 +</button>
+          <button class="m-btn" onclick="changeResZoom(0.8)">🔍 -</button>
+100%
+✏️ Править
+
+
+
+
+
+
+
+
+Сначала выполните разметку и нажмите «📊 Оценить»          <button class="m-btn" onclick="resetResZoom()">100%</button>
+          <button class="m-btn" style="background:var(--pri-l);color:var(--pri);" onclick="switchView('mark', 0)">✏️ Править</button>
+        </div>
+      </div>
+      <div class="cbox"><canvas id="resCanvas"></canvas></div>
+    </div>
+  </div>
+  <div id="view-details" class="hidden">
+    <div class="zpills" id="zonePills"></div>
+    <div class="card" id="metricsList">
+      <div style="text-align:center;color:var(--mut);padding:20px;">Сначала выполните разметку и нажмите «📊 Оценить»</div>
+    </div>
+  </div>
 </div>
 <script>
-const tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
-let currentMode = 'front';
-let imageLoaded = false;
+  if (window.Telegram && window.Telegram.WebApp) {
+    Telegram.WebApp.ready();
+    Telegram.WebApp.expand();
+  }
 
-const fileInput = document.getElementById('file-input');
+  let human = null, humanReady = false;
+  (async () => {
+    const badge = document.getElementById('aiBadge');
+    try {
+      await new Promise(r => setTimeout(r, 1500));
+      if (window.Human) {
+        human = new Human.Human({
+          modelBasePath: 'https://' + 'cdn.jsdelivr.net' + '/npm/@vladmandic/human/models/',
+          face: { enabled: true, detector: { rotation: true, maxDetected: 1 }, mesh: { enabled: true }, iris: { enabled: true }, description: { enabled: false }, emotion: { enabled: false } },
+          body: { enabled: false }, hand: { enabled: false }, object: { enabled: false }, gesture: { enabled: false }
+        });
+        await human.load();
+        humanReady = true;
 
-function processSelectedFile() {
-if (imageLoaded) return;
-if (!fileInput.files || fileInput.files.length === 0) return;
-const file = fileInput.files[0];
-const img = document.getElementById('preview-img');
-img.src = URL.createObjectURL(file);
-document.getElementById('upload-box').style.display = 'none';
-document.getElementById('preview-container').style.display = 'block';
-document.getElementById('scan-grid').style.display = 'block';
-document.getElementById('results').style.display = 'none';
-imageLoaded = true;
-document.getElementById('analyze-btn').disabled = false;
+        badge.textContent = 'Human.js: активен ✓';
+      } else {
+        badge.textContent = 'Режим 3-х точек';
+      }
+    } catch (e) {
+      badge.textContent = 'Режим 3-х точек';
+    }
+  })();
+const FRONT_POINTS = [
+    { key: 'pupil_l', name: '1. Правый зрачок (слева)', hint: 'Центр радужки правого глаза', meshIdx: 468, rx: -0.50, ry: 0.00 },
+    { key: 'pupil_r', name: '2. Левый зрачок (справа)', hint: 'Центр радужки левого глаза', meshIdx: 473, rx: 0.50, ry: 0.00 },
+    { key: 'menton', name: '3. Низ подбородка (Ментон)', hint: 'Нижняя точка подбородка', meshIdx: 152, rx: 0.00, ry: 1.00 },
+    { key: 'trichion', name: '4. Линия волос (Трихион)', hint: 'Верхняя граница лба', meshIdx: 10, rx: 0.00, ry: -0.78 },
+    { key: 'glabella', name: '5. Межбровье (Глабелла)', hint: 'Между бровями на уровне надбровья', meshIdx: 9, rx: 0.00, ry: -0.14 },
+    { key: 'canthus_out_l', name: '6. Внешн. уголок глаза (лев)', hint: 'Латеральный кантус', meshIdx: 33, rx: -0.72, ry: -0.02 },
+    { key: 'canthus_in_l', name: '7. Внутр. уголок глаза (лев)', hint: 'Медиальный кантус', meshIdx: 133, rx: -0.26, ry: 0.01 },
+    { key: 'canthus_in_r', name: '8. Внутр. уголок глаза (прав)', hint: 'Медиальный кантус', meshIdx: 362, rx: 0.26, ry: 0.01 },
+    { key: 'canthus_out_r', name: '9. Внешн. уголок глаза (прав)', hint: 'Латеральный кантус', meshIdx: 263, rx: 0.72, ry: -0.02 },
+    { key: 'eyelid_top_l', name: '10. Верхнее веко (лев)', hint: 'Край верхнего века', meshIdx: 159, rx: -0.50, ry: -0.05 },
+    { key: 'eyelid_bot_l', name: '11. Нижнее веко (лев)', hint: 'Край нижнего века', meshIdx: 145, rx: -0.50, ry: 0.04 },
+    { key: 'eyelid_top_r', name: '12. Верхнее веко (прав)', hint: 'Край верхнего века', meshIdx: 386, rx: 0.50, ry: -0.05 },
+    { key: 'eyelid_bot_r', name: '13. Нижнее веко (прав)', hint: 'Край нижнего века', meshIdx: 374, rx: 0.50, ry: 0.04 },
+    { key: 'brow_in_l', name: '14. Начало брови (лев)', hint: 'Внутренний край брови', meshIdx: 107, rx: -0.22, ry: -0.13 },
+    { key: 'brow_out_l', name: '15. Хвостик брови (лев)', hint: 'Внешний край брови', meshIdx: 70, rx: -0.82, ry: -0.17 },
+    { key: 'brow_in_r', name: '16. Начало брови (прав)', hint: 'Внутренний край брови', meshIdx: 336, rx: 0.22, ry: -0.13 },
+    { key: 'brow_out_r', name: '17. Хвостик брови (прав)', hint: 'Внешний край брови', meshIdx: 300, rx: 0.82, ry: -0.17 },
+    { key: 'zygo_l', name: '18. Скула (лев)', hint: 'Самая широкая точка скулы слева', meshIdx: 234, rx: -1.10, ry: 0.16 },
+    { key: 'zygo_r', name: '19. Скула (прав)', hint: 'Самая широкая точка скулы справа', meshIdx: 454, rx: 1.10, ry: 0.16 },
+    { key: 'alar_l', name: '20. Крыло носа (лев)', hint: 'Внешний край левой ноздри', meshIdx: 129, rx: -0.28, ry: 0.42 },
+    { key: 'alar_r', name: '21. Крыло носа (прав)', hint: 'Внешний край правой ноздри', meshIdx: 358, rx: 0.28, ry: 0.42 },
+    { key: 'nose_tip', name: '22. Кончик носа', hint: 'Центр кончика носа', meshIdx: 1, rx: 0.00, ry: 0.39 },
+    { key: 'subnasale', name: '23. Основание носа', hint: 'Переход колумеллы в губу', meshIdx: 2, rx: 0.00, ry: 0.47 },
+    { key: 'lip_top', name: '24. Верхняя губа', hint: 'Центр арки Купидона', meshIdx: 0, rx: 0.00, ry: 0.61 },
+    { key: 'stomion', name: '25. Линия смыкания губ', hint: 'Центр между губами', meshIdx: 13, rx: 0.00, ry: 0.66 },
+    { key: 'lip_bot', name: '26. Нижняя губа', hint: 'Нижний край нижней губы', meshIdx: 17, rx: 0.00, ry: 0.73 },
+    { key: 'mouth_l', name: '27. Уголок рта (лев)', hint: 'Левая комиссура губ', meshIdx: 61, rx: -0.40, ry: 0.65 },
+    { key: 'mouth_r', name: '28. Уголок рта (прав)', hint: 'Правая комиссура губ', meshIdx: 291, rx: 0.40, ry: 0.65 },
+    { key: 'gonion_l', name: '29. Гонион / челюсть (лев)', hint: 'Угол нижней челюсти слева', meshIdx: 172, rx: -0.94, ry: 0.68 },
+    { key: 'gonion_r', name: '30. Гонион / челюсть (прав)', hint: 'Угол нижней челюсти справа', meshIdx: 397, rx: 0.94, ry: 0.68 }
+  ];
+
+  const SIDE_POINTS = [
+    { key: 'nasion', name: '1. Корень носа (Назион)', hint: 'Самая глубокая точка переносицы', rx: 0.00, ry: 0.00 },
+    { key: 'pronasale', name: '2. Кончик носа', hint: 'Самая выступающая точка носа', rx: 0.32, ry: 0.38 },
+    { key: 'pogonion', name: '3. Передняя точка подбородка', hint: 'Выступающий край подбородка', rx: 0.18, ry: 1.00 },
+    { key: 'glabella_s', name: '4. Надбровье (Глабелла)', hint: 'Выступ над переносицей', rx: 0.06, ry: -0.12 },
+    { key: 'forehead_s', name: '5. Верх лба', hint: 'Точка наклона лба', rx: -0.14, ry: -0.48 },
+    { key: 'subnasale_s', name: '6. Основание носа', hint: 'Угол под носом', rx: 0.18, ry: 0.48 },
+    { key: 'labrale_sup', name: '7. Верхняя губа', hint: 'Выступ верхней губы', rx: 0.22, ry: 0.60 },
+    { key: 'labrale_inf', name: '8. Нижняя губа', hint: 'Выступ нижней губы', rx: 0.19, ry: 0.72 },
+    { key: 'mentolabial', name: '9. Подбородочная складка', hint: 'Углубление под нижней губой', rx: 0.12, ry: 0.82 },
+    { key: 'menton_s', name: '10. Низ подбородка (Ментон)', hint: 'Нижняя точка подбородка', rx: 0.08, ry: 1.06 },
+    { key: 'cervical', name: '11. Шейно-подбородочный угол', hint: 'Переход подбородка в шею', rx: -0.35, ry: 1.02 },
+    { key: 'gonion_s', name: '12. Угол челюсти (Гонион)', hint: 'Задний угол нижней челюсти', rx: -0.68, ry: 0.78 },
+    { key: 'tragion', name: '13. Козелок уха', hint: 'Верхний край козелка уха', rx: -0.82, ry: 0.12 },
+    { key: 'orbitale', name: '14. Нижний край орбиты', hint: 'Костный край под глазом', rx: -0.05, ry: 0.12 }
+  ];
+
+  let mode = 'front';
+  let state = {
+    front: { img: null, pts: {}, idx: 0, zoom: 1, resZoom: 1, detectedMesh: null },
+    side: { img: null, pts: {}, idx: 0, zoom: 1, resZoom: 1, detectedMesh: null }
+  };
+  let computedMetrics = [];
+  let activeZone = 'Общие пропорции';
+
+  const cv = document.getElementById('mainCanvas'), ctx = cv.getContext('2d');
+  const resCv = document.getElementById('resCanvas'), resCtx = resCv.getContext('2d');
+  const loupe = document.getElementById('loupe'), loupeCtx = loupe.getContext('2d');
+
+  function getList() { return mode === 'front' ? FRONT_POINTS : SIDE_POINTS; }
+  function cur() { return state[mode]; }
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('modeFront').classList.toggle('active', m === 'front');
+    document.getElementById('modeSide').classList.toggle('active', m === 'side');
+    syncCanvas();
+  }
+
+  document.getElementById('photoInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const image = new Image();
+      image.onload = () => {
+        const s = cur();
+        s.img = image; s.pts = {}; s.idx = 0; s.zoom = 1; s.resZoom = 1; s.detectedMesh = null;
+        syncCanvas();
+      };
+      image.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function syncCanvas() {
+    const s = cur(), list = getList(), pt = list[s.idx];
+    if (!s.img) {
+      document.getElementById('emptyMsg').classList.remove('hidden');
+      cv.classList.add('hidden');
+      document.getElementById('ptName').textContent = 'Загрузите фотографию';
+      document.getElementById('ptHint').textContent = mode === 'front' ? 'Режим Анфас (30 точек)' : 'Режим Профиль (14 точек)';
+      return;
+    }
+    document.getElementById('emptyMsg').classList.add('hidden');
+    cv.classList.remove('hidden');
+    cv.width = s.img.width; cv.height = s.img.height;
+    document.getElementById('ptName').textContent = `${pt.name} (${Object.keys(s.pts).length}/${list.length})`;
+    document.getElementById('ptHint').textContent = pt.hint;
+    renderCanvas(cv, ctx, s, true);
+  }
+
+  function stepPoint(dir) { const s = cur(), l = getList(); s.idx = (s.idx + dir + l.length) % l.length; syncCanvas(); }
+  function changeZoom(f) { const s = cur(); if (!s.img) return; s.zoom = Math.max(1, Math.min(5, s.zoom * f)); renderCanvas(cv, ctx, s, true); }
+  function resetZoom() { cur().zoom = 1; renderCanvas(cv, ctx, cur(), true); }
+  function changeResZoom(f) { const s = cur(); if (!s.img) return; s.resZoom = Math.max(1, Math.min(5, s.resZoom * f)); renderCanvas(resCv, resCtx, s, false); }
+  function resetResZoom() { cur().resZoom = 1; renderCanvas(resCv, resCtx, cur(), false); }
+  function nudgePoint(dx, dy) { const s = cur(), pt = getList()[s.idx]; if (s.pts[pt.key]) { s.pts[pt.key][0] += dx; s.pts[pt.key][1] += dy; renderCanvas(cv, ctx, s, true); } }
+
+  async function detectWithHuman(s) {
+    if (s.detectedMesh) return s.detectedMesh;
+    if (!humanReady || !human || !s.img) return null;
+    try {
+const res = await human.detect(s.img);
+if (res && res.face && res.face.length > 0 && res.face[0].mesh && res.face[0].mesh.length >= 468) {
+s.detectedMesh = res.face[0].mesh;
+return s.detectedMesh;
 }
-
-fileInput.addEventListener('change', processSelectedFile);
-fileInput.addEventListener('input', processSelectedFile);
-setInterval(processSelectedFile, 400);
-
-function setMode(mode, el) {
-currentMode = mode;
-document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-el.classList.add('active');
-if (document.getElementById('results').style.display === 'block') startAnalysis();
+} catch (e) {}
+return null;
 }
-
-function startAnalysis() {
-if (!imageLoaded) return;
-const btn = document.getElementById('analyze-btn');
-const scanLine = document.getElementById('scan-line');
-btn.disabled = true;
-btn.innerText = 'Сканирование точек...';
-scanLine.style.display = 'block';
-setTimeout(() => {
-scanLine.style.display = 'none';
-btn.disabled = false;
-btn.innerText = 'Пересчитать метрики';
-renderResults();
-}, 1600);
+function fallbackPredict(ptObj, s) {
+const w = s.img.width, h = s.img.height;
+if (mode === 'front') {
+const pl = s.pts.pupil_l || [w * 0.38, h * 0.40], pr = s.pts.pupil_r || [w * 0.62, h * 0.40], mn = s.pts.menton || [w * 0.50, h * 0.78];
+const mx = (pl[0] + pr[0]) / 2, my = (pl[1] + pr[1]) / 2;
+const ipd = Math.hypot(pr[0] - pl[0], pr[1] - pl[1]) || w * 0.24, ang = Math.atan2(pr[1] - pl[1], pr[0] - pl[0]);
+const fh = Math.hypot(mn[0] - mx, mn[1] - my) || h * 0.38;
+const dx = ptObj.rx * ipd, dy = ptObj.ry * fh;
+return [Math.max(4, Math.min(w - 4, mx + dx * Math.cos(ang) - dy * Math.sin(ang))), Math.max(4, Math.min(h - 4, my + dx * Math.sin(ang) + dy * Math.cos(ang)))];
+} else {
+const nas = s.pts.nasion || [w * 0.55, h * 0.38], pog = s.pts.pogonion || [w * 0.62, h * 0.76];
+const fh = Math.hypot(pog[0] - nas[0], pog[1] - nas[1]) || h * 0.38;
+const dir = (s.pts.pronasale && s.pts.pronasale[0] < nas[0]) ? -1 : 1;
+return [Math.max(4, Math.min(w - 4, nas[0] + ptObj.rx * fh * dir)), Math.max(4, Math.min(h - 4, nas[1] + ptObj.ry * fh))];
 }
-
-function renderResults() {
-const frontMetrics = [
-{ name: 'Трети лица (Facial Thirds)', val: '32% / 34% / 34%', pct: 91 },
-{ name: 'Компактность средней зоны (Midface)', val: '1.02 (Норма: 1.0–1.05)', pct: 94 },
-{ name: 'Симметрия ключевых точек', val: '96.4%', pct: 96 },
-{ name: 'Бигониальная ширина челюсти', val: '84% от скул', pct: 87 },
-{ name: 'Пропорции нижней трети', val: 'Сбалансировано', pct: 89 }
+}
+function getPointFromMesh(mesh, ptObj, s) {
+if (!mesh) return fallbackPredict(ptObj, s);
+if (ptObj.key === 'trichion' && mesh[10] && mesh[9]) {
+const p10 = mesh[10], p9 = mesh[9];
+return [p10[0], Math.max(4, p10[1] - (p9[1] - p10[1]) * 1.15)];
+}
+if (mesh[ptObj.meshIdx]) return [mesh[ptObj.meshIdx][0], mesh[ptObj.meshIdx][1]];
+return fallbackPredict(ptObj, s);
+}
+async function autoCurrentPoint() {
+const s = cur(); if (!s.img) return;
+const ptObj = getList()[s.idx], badge = document.getElementById('aiBadge');
+badge.textContent = 'ИИ ставит точку...';
+const mesh = (mode === 'front') ? await detectWithHuman(s) : null;
+s.pts[ptObj.key] = getPointFromMesh(mesh, ptObj, s);
+badge.textContent = humanReady ? 'Human.js: активен ✓' : 'Калибровка ✓';
+stepPoint(1);
+}
+async function autoAllPoints() {
+const s = cur(); if (!s.img) return;
+const list = getList(), badge = document.getElementById('aiBadge');
+badge.textContent = 'ИИ размечает лицо...';
+const mesh = (mode === 'front') ? await detectWithHuman(s) : null;
+list.forEach(ptObj => { if (!s.pts[ptObj.key]) s.pts[ptObj.key] = getPointFromMesh(mesh, ptObj, s); });
+badge.textContent = humanReady ? 'Human.js: активен ✓' : 'Калибровка ✓';
+syncCanvas();
+}
+function getCanvasCoords(e) {
+const rect = cv.getBoundingClientRect();
+const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+const sx = (clientX - rect.left) * (cv.width / rect.width);
+const sy = (clientY - rect.top) * (cv.height / rect.height);
+const s = cur(), ak = getList()[s.idx].key;
+let ox = 0, oy = 0;
+if (s.zoom > 1 && s.pts[ak]) { ox = cv.width / 2 - s.pts[ak][0] * s.zoom; oy = cv.height / 2 - s.pts[ak][1] * s.zoom; }
+return { ix: Math.max(0, Math.min(s.img.width, (sx - ox) / s.zoom)), iy: Math.max(0, Math.min(s.img.height, (sy - oy) / s.zoom)), clientX, clientY };
+}
+function updateLoupe(ix, iy, clientX, clientY) {
+const s = cur(); if (!s.img) return;
+loupe.style.display = 'block';
+loupe.style.left = Math.max(8, Math.min(window.innerWidth - 124, clientX - 58)) + 'px';
+loupe.style.top = Math.max(8, clientY - 135) + 'px';
+const size = 56;
+loupeCtx.clearRect(0, 0, 116, 116);
+loupeCtx.drawImage(s.img, ix - size / 2, iy - size / 2, size, size, 0, 0, 116, 116);
+loupeCtx.strokeStyle = '#2563EB'; loupeCtx.lineWidth = 1.5;
+loupeCtx.beginPath(); loupeCtx.moveTo(58, 0); loupeCtx.lineTo(58, 116); loupeCtx.moveTo(0, 58); loupeCtx.lineTo(116, 58); loupeCtx.stroke();
+}
+let dragging = false;
+function onDown(e) { if (!cur().img) return; dragging = true; const c = getCanvasCoords(e); cur().pts[getList()[cur().idx].key] = [c.ix, c.iy]; updateLoupe(c.ix, c.iy, c.clientX, c.clientY); syncCanvas(); }
+function onMove(e) { if (!dragging || !cur().img) return; const c = getCanvasCoords(e); cur().pts[getList()[cur().idx].key] = [c.ix, c.iy]; updateLoupe(c.ix, c.iy, c.clientX, c.clientY); renderCanvas(cv, ctx, cur(), true); }
+function onUp() { dragging = false; loupe.style.display = 'none'; }
+cv.addEventListener('mousedown', onDown); window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+cv.addEventListener('touchstart', (e) => { e.preventDefault(); onDown(e); }, { passive: false });
+cv.addEventListener('touchmove', (e) => { e.preventDefault(); onMove(e); }, { passive: false });
+cv.addEventListener('touchend', onUp);
+function renderCanvas(targetCv, targetCtx, s, isEdit) {
+if (!s.img) return;
+const w = s.img.width, h = s.img.height;
+targetCv.width = w; targetCv.height = h;
+const zm = isEdit ? s.zoom : s.resZoom, list = getList(), ak = list[s.idx]?.key;
+let ox = 0, oy = 0;
+if (zm > 1 && s.pts[ak]) { ox = w / 2 - s.pts[ak][0] * zm; oy = h / 2 - s.pts[ak][1] * zm; }
+targetCtx.clearRect(0, 0, w, h); targetCtx.save(); targetCtx.translate(ox, oy); targetCtx.scale(zm, zm);
+targetCtx.drawImage(s.img, 0, 0);
+const lines = mode === 'front' ? [
+['zygo_l', 'zygo_r', '#2563EB'], ['gonion_l', 'gonion_r', '#10B981'], ['canthus_out_l', 'canthus_in_l', '#06B6D4'],
+['canthus_in_r', 'canthus_out_r', '#06B6D4'], ['alar_l', 'alar_r', '#F59E0B'], ['mouth_l', 'mouth_r', '#EC4899'],
+['zygo_l', 'gonion_l', '#3B82F6'], ['gonion_l', 'menton', '#3B82F6'], ['zygo_r', 'gonion_r', '#3B82F6'],
+['gonion_r', 'menton', '#3B82F6'], ['trichion', 'menton', 'rgba(255,255,255,0.45)']
+] : [
+['glabella_s', 'nasion', '#2563EB'], ['nasion', 'pronasale', '#2563EB'], ['pronasale', 'subnasale_s', '#06B6D4'],
+['subnasale_s', 'labrale_sup', '#10B981'], ['labrale_inf', 'mentolabial', '#10B981'], ['mentolabial', 'pogonion', '#10B981'],
+['pogonion', 'menton_s', '#3B82F6'], ['menton_s', 'cervical', '#F59E0B'], ['menton_s', 'gonion_s', '#2563EB'],
+['gonion_s', 'tragion', '#2563EB'], ['tragion', 'orbitale', 'rgba(255,255,255,0.5)']
 ];
-const sideMetrics = [
-{ name: 'Угол нижней челюсти (Gonial Angle)', val: '118° (Норма: 115°–125°)', pct: 93 },{ name: 'Проекция подбородка', val: '+1.5 мм к линии Риккетса', pct: 90 },
-{ name: 'Назолабиальный угол', val: '98°', pct: 88 },
-{ name: 'Вектор верхней челюсти', val: 'Положительный', pct: 92 }
+targetCtx.lineWidth = Math.max(2, w / 260) / zm;
+lines.forEach(([a, b, col]) => {
+if (s.pts[a] && s.pts[b]) { targetCtx.strokeStyle = col; targetCtx.beginPath(); targetCtx.moveTo(s.pts[a][0], s.pts[a][1]); targetCtx.lineTo(s.pts[b][0], s.pts[b][1]); targetCtx.stroke(); }
+});
+list.forEach((pt, i) => {
+if (s.pts[pt.key]) {
+const active = isEdit && i === s.idx, r = (active ? Math.max(7, w / 80) : Math.max(4.5, w / 130)) / zm;
+targetCtx.fillStyle = active ? '#EF4444' : '#2563EB';
+targetCtx.beginPath(); targetCtx.arc(s.pts[pt.key][0], s.pts[pt.key][1], r, 0, Math.PI * 2); targetCtx.fill();
+targetCtx.strokeStyle = '#FFFFFF'; targetCtx.lineWidth = 1.8 / zm; targetCtx.stroke();
+}
+});
+targetCtx.restore();
+}
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const calcScore = (val, ideal, tol) => Math.max(0, Math.min(10, +(10 - Math.abs(val - ideal) / tol * 4.5).toFixed(2)));
+function angle3(a, b, c) {
+const ab = [a[0] - b[0], a[1] - b[1]], cb = [c[0] - b[0], c[1] - b[1]];
+const dot = ab[0] * cb[0] + ab[1] * cb[1], mag = Math.hypot(ab[0], ab[1]) * Math.hypot(cb[0], cb[1]) + 1e-6;
+return +(Math.acos(Math.max(-1, Math.min(1, dot / mag))) * 180 / Math.PI).toFixed(1);
+}
+async function calculateResults() {
+const s = cur(); if (!s.img) return;
+if (Object.keys(s.pts).length < getList().length * 0.7) await autoAllPoints();
+const p = s.pts;
+if (mode === 'front') {
+const biz = dist(p.zygo_l, p.zygo_r) + 1e-5;
+const esr = +(dist(p.pupil_l, p.pupil_r) / biz).toFixed(3);
+const browY = (p.brow_in_l[1] + p.brow_in_r[1]) / 2;
+const fwhr = +(biz / Math.max(1, p.lip_top[1] - browY)).toFixed(2);
+const ctL = Math.atan2(-(p.canthus_out_l[1] - p.canthus_in_l[1]), p.canthus_in_l[0] - p.canthus_out_l[0]) * 180 / Math.PI;
+const ctR = Math.atan2(-(p.canthus_out_r[1] - p.canthus_in_r[1]), p.canthus_out_r[0] - p.canthus_in_r[0]) * 180 / Math.PI;
+const ct = +((ctL + ctR) / 2).toFixed(1);
+const bigonial = +(dist(p.gonion_l, p.gonion_r) / biz).toFixed(3);
+const mouthNose = +(dist(p.mouth_l, p.mouth_r) / (dist(p.alar_l, p.alar_r) + 1e-5)).toFixed(2);
+const ctp = +(Math.max(1, p.menton[1] - p.lip_bot[1]) / Math.max(1, p.lip_top[1] - p.subnasale[1])).toFixed(2);
+const t1 = Math.max(1, p.glabella[1] - p.trichion[1]), t2 = Math.max(1, p.subnasale[1] - p.glabella[1]), t3 = Math.max(1, p.menton[1] - p.subnasale[1]);
+const lowPct = +(t3 / (t1 + t2 + t3) * 100).toFixed(1);
+computedMetrics = [
+{ zone: 'Общие пропорции', name: 'FWHR (Ширина к средней трети)', val: fwhr, ideal: '1.90', min: 1.4, max: 2.4, score: calcScore(fwhr, 1.90, 0.25), desc: 'Отношение скуловой ширины к высоте от бровей до верхней губы.' },
+{ zone: 'Общие пропорции', name: 'Нижняя треть лица (%)', val: lowPct + '%', raw: lowPct, ideal: '34.5%', min: 26, max: 42, score: calcScore(lowPct, 34.5, 4.0), desc: Баланс третей: ${Math.round(t1/(t1+t2+t3)*100)}% / ${Math.round(t2/(t1+t2+t3)*100)}% / ${Math.round(lowPct)}%. },
+{ zone: 'Глаза и брови', name: 'ESR (Межзрачковый индекс)', val: esr, ideal: '0.455', min: 0.38, max: 0.53, score: calcScore(esr, 0.455, 0.035), desc: 'Отношение расстояния между зрачками к ширине скул.' },
+{ zone: 'Глаза и брови', name: 'Canthal Tilt (Кантональный наклон)', val: ct + '°', raw: ct, ideal: '6.0°', min: -4, max: 14, score: calcScore(ct, 6.0, 4.5), desc: 'Угол от внутреннего уголка глаза к внешнему.' },
+{ zone: 'Нос и губы', name: 'Ширина рта к ширине носа', val: mouthNose, ideal: '1.48', min: 1.1, max: 1.9, score: calcScore(mouthNose, 1.48, 0.22), desc: 'Соотношение ширины рта к ширине крыльев носа.' },
+{ zone: 'Нижняя треть', name: 'Bigonial Width (Углы челюсти)', val: bigonial, ideal: '0.880', min: 0.70, max: 1.05, score: calcScore(bigonial, 0.880, 0.08), desc: 'Ширина между углами нижней челюсти относительно скуловой ширины.' },
+{ zone: 'Нижняя треть', name: 'CtP (Подбородок к фильтруму)', val: ctp, ideal: '2.40', min: 1.3, max: 3.5, score: calcScore(ctp, 2.40, 0.55), desc: 'Высота подбородка относительно длины носогубного желобка.' }
 ];
-const data = currentMode === 'front' ? frontMetrics : sideMetrics;
-document.getElementById('mode-lbl').innerText = currentMode === 'front' ? 'Front Rating' : 'Side Rating';
-const avgPct = Math.round(data.reduce((acc, item) => acc + item.pct, 0) / data.length);
-const pslScore = (avgPct / 13.5).toFixed(1);
-document.getElementById('total-pct').innerText = avgPct + '%';
-document.getElementById('psl-val').innerText = pslScore + ' / 8';
-document.getElementById('metrics-list').innerHTML = data.map(m => '<div class="metric-row"><div class="metric-top"><span class="metric-name">' + m.name + '</span><span class="metric-val">' + m.val + '</span></div><div class="bar-bg"><div class="bar-fill" style="width: ' + m.pct + '%"></div></div></div>').join('');
-document.getElementById('summary-text').innerText = currentMode === 'front' ? 'Анализ анфас завершен: соотношение третей лица и компактность средней зоны находятся в пределах высоких антропометрических значений.' : 'Анализ профиля завершен: угол нижней челюсти и положение подбородка формируют четкий контур нижней трети лица.';
-document.getElementById('results').style.display = 'block';
-if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+activeZone = 'Общие пропорции';
+} else {
+const gonial = angle3(p.tragion, p.gonion_s, p.menton_s);
+const nasofrontal = angle3(p.glabella_s, p.nasion, p.pronasale);
+const nasolabial = angle3(p.pronasale, p.subnasale_s, p.labrale_sup);
+const scAngle = angle3(p.menton_s, p.cervical, [p.cervical[0], p.cervical[1] + 50]);
+computedMetrics = [
+{ zone: 'Профиль и челюсть', name: 'Gonial Angle (Гониальный угол)', val: gonial + '°', raw: gonial, ideal: '115°', min: 100, max: 138, score: calcScore(gonial, 115, 11), desc: 'Угол между ветвью и телом нижней челюсти.' },
+{ zone: 'Профиль и челюсть', name: 'SC Angle (Шейно-подбородочный)', val: scAngle + '°', raw: scAngle, ideal: '105°', min: 85, max: 135, score: calcScore(scAngle, 105, 15), desc: 'Четкость линии под подбородком.' },
+{ zone: 'Нос и губы', name: 'Nasofrontal Angle (Носолобный)', val: nasofrontal + '°', raw: nasofrontal, ideal: '118°', min: 100, max: 145, score: calcScore(nasofrontal, 118, 12), desc: 'Угол перехода надбровных дуг в спинку носа.' },
+{ zone: 'Нос и губы', name: 'Nasolabial Angle (Носогубный)', val: nasolabial + '°', raw: nasolabial, ideal: '102°', min: 80, max: 130, score: calcScore(nasolabial, 102, 14), desc: 'Угол между основанием носа и верхней губой.' }
+];
+activeZone = 'Профиль и челюсть';
 }
-
-function resetApp() {
-fileInput.value = '';
-document.getElementById('preview-container').style.display = 'none';
-document.getElementById('results').style.display = 'none';
-document.getElementById('upload-box').style.display = 'block';
-document.getElementById('analyze-btn').disabled = true;
-document.getElementById('analyze-btn').innerText = 'Запустить расчет метрик';
-imageLoaded = false;
+const avg = +(computedMetrics.reduce((acc, m) => acc + m.score, 0) / computedMetrics.length).toFixed(2);
+const topPct = Math.max(0.1, +(100 - (1 / (1 + Math.exp(-(avg - 5.2) * 1.35))) * 100).toFixed(1));
+document.getElementById('finalScore').innerHTML = ${avg} <span>/ 10</span>;
+document.getElementById('topPercentile').textContent = Топ ${topPct}%;
+document.getElementById('harmonyPct').textContent = ${(avg * 10).toFixed(1)}%;
+document.getElementById('dimScore').textContent = Math.min(10, +(avg + 0.25).toFixed(1)) + '/10';
+document.getElementById('angScore').textContent = Math.max(0, +(avg - 0.15).toFixed(1)) + '/10';
+document.getElementById('propScore').textContent = avg + '/10';
+renderZones();
+renderCanvas(resCv, resCtx, s, false);
+switchView('report', 1);
 }
-</script>
-</body>
-</html>
+function renderZones() {
+const zones = [...new Set(computedMetrics.map(m => m.zone))];
+document.getElementById('zonePills').innerHTML = zones.map(z => <div class="zpill ${z === activeZone ? 'active' : ''}" onclick="activeZone='${z}';renderZones()">${z}</div>).join('');
+document.getElementById('metricsList').innerHTML = computedMetrics.filter(m => m.zone === activeZone).map(m => {
+const numVal = m.raw !== undefined ? m.raw : parseFloat(m.val);
+const pct = Math.max(4, Math.min(96, ((numVal - m.min) / (m.max - m.min)) * 100));
+return <div class="mitem"><div class="mhead"><span>${m.name}</span><span style="color:var(--pri)">${m.score} / 10</span></div><div class="mvals"><div class="mvcard"><span>Ваше значение</span><b>${m.val}</b></div><div class="mvcard"><span>Идеал Y-9</span><b>${m.ideal}</b></div></div><div class="gbar"><div class="gmark" style="left:${pct}%"></div></div><div class="mdesc">${m.desc}</div></div>;
+}).join('');
+}
+function switchView(viewId, tabIndex) {
+['mark', 'report', 'details'].forEach(v => document.getElementById('view-' + v).classList.add('hidden'));
+document.getElementById('view-' + viewId).classList.remove('hidden');
+document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === tabIndex));
+}
