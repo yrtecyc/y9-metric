@@ -174,4 +174,31 @@ document.getElementById('upload-box').style.display = 'block';
 document.getElementById('analyze-btn').disabled = true;
 document.getElementById('analyze-btn').innerText = 'Запустить расчет метрик';
 imageLoaded = false;
-} 
+} { name: 'Проекция подбородка', val: '+1.5 мм к линии Риккетса', pct: 90 },
+{ name: 'Назолабиальный угол', val: '98°', pct: 88 },
+{ name: 'Вектор верхней челюсти', val: 'Положительный', pct: 92 }
+];
+const data = currentMode === 'front' ? frontMetrics : sideMetrics;
+document.getElementById('mode-lbl').innerText = currentMode === 'front' ? 'Front Rating' : 'Side Rating';
+const avgPct = Math.round(data.reduce((acc, item) => acc + item.pct, 0) / data.length);
+const pslScore = (avgPct / 13.5).toFixed(1);
+document.getElementById('total-pct').innerText = avgPct + '%';
+document.getElementById('psl-val').innerText = pslScore + ' / 8';
+document.getElementById('metrics-list').innerHTML = data.map(m => '<div class="metric-row"><div class="metric-top"><span class="metric-name">' + m.name + '</span><span class="metric-val">' + m.val + '</span></div><div class="bar-bg"><div class="bar-fill" style="width: ' + m.pct + '%"></div></div></div>').join('');
+document.getElementById('summary-text').innerText = currentMode === 'front' ? 'Анализ анфас завершен: соотношение третей лица и компактность средней зоны находятся в пределах высоких антропометрических значений.' : 'Анализ профиля завершен: угол нижней челюсти и положение подбородка формируют четкий контур нижней трети лица.';
+document.getElementById('results').style.display = 'block';
+if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+
+function resetApp() {
+fileInput.value = '';
+document.getElementById('preview-container').style.display = 'none';
+document.getElementById('results').style.display = 'none';
+document.getElementById('upload-box').style.display = 'block';
+document.getElementById('analyze-btn').disabled = true;
+document.getElementById('analyze-btn').innerText = 'Запустить расчет метрик';
+imageLoaded = false;
+}
+</script>
+</body>
+</html>
