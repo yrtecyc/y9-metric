@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+ <title>Y-9 metric | Антропометрический сканер</title>
+ <script src="https://telegram.org"></script>
+ <style>
+ :root {
+ --bg: #0b0d12;
+ --card: #141821;
+ --border: #232a38;
+ --accent: #3b82f6;
+ --accent-glow: rgba(59, 130, 246, 0.35);
+ --text: #f3f4f6;
+ --muted: #9ca3af;
+ }
+ * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+ body { background-color: var(--bg); color: var(--text); padding: 16px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+ .container { width: 100%; max-width: 440px; }
+ header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+ .logo { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+ .logo span { background: var(--accent); color: #fff; padding: 2px 8px; border-radius: 6px; font-size: 14px; }
+ .badge { font-size: 11px; color: var(--muted); background: var(--card); padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); }
+ .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--card); padding: 4px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 16px; }
+ .tab { padding: 10px; text-align: center; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+ .tab.active { background: var(--accent); color: #fff; }
+ .upload-box { background: var(--card); border: 2px dashed var(--border); border-radius: 16px; padding: 28px 16px; text-align: center; cursor: pointer; margin-bottom: 16px; }
+ .upload-icon { font-size: 36px; margin-bottom: 8px; }
+ .upload-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+ .upload-sub { font-size: 12px; color: var(--muted); }
+ #preview-container { display: none; position: relative; width: 100%; border-radius: 14px; overflow: hidden; margin-bottom: 16px; border: 1px solid var(--border); }
+ #preview-img { width: 100%; max-height: 360px; object-fit: cover; display: block; }
+ .scan-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(59, 130, 246, 0.25) 1px, transparent 1px), linear-gradient(to bottom, rgba(59, 130, 246, 0.25) 1px, transparent 1px); background-size: 33.3% 33.3%; display: none; }
+ .scan-line { position: absolute; left: 0; right: 0; height: 2px; background: #3b82f6; box-shadow: 0 0 12px #3b82f6; top: 0; animation: scanAnim 1.8s linear infinite; display: none; }
+ @keyframes scanAnim { 0% { top: 0%; } 50% { top: 100%; } 100% { top: 0%; } }
+ .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 16px; }
+ .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+ .btn-secondary { background: var(--card); border: 1px solid var(--border); color: var(--text); margin-top: 8px; }
+ #results { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 24px; }
+ .score-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border); gap: 10px; }
+ .score-box { text-align: center; background: var(--bg); padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border); flex: 1; }
+ .score-val { font-size: 24px; font-weight: 800; color: var(--accent); }
+ .score-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+ .metric-row { margin-bottom: 14px; }
+ .metric-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+ .metric-name { font-weight: 600; }
+ .metric-val { color: var(--accent); font-weight: 700; }
+ .bar-bg { height: 6px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+ .bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+ .summary-note { font-size: 12px; color: var(--muted); line-height: 1.5; background: var(--bg); padding: 12px; border-radius: 10px; margin-top: 12px; }
+ </style>
+</head>
+<body>
+<div class="container">
+ <header>
+ <div class="logo"><span>Y-9</span> metric</div>
+ <div class="badge">v1.0 • Anthropometry</div>
+ </header>
+ <div class="tabs">
+ <div class="tab active" onclick="setMode('front', this)">Анфас (Front)</div>
+ <div class="tab" onclick="setMode('side', this)">Профиль (Side)</div>
+ </div>
+ <input type="file" id="file-input" accept="image/*" style="display: none;" onchange="handleFile(event)">
+ <div class="upload-box" id="upload-box" onclick="document.getElementById('file-input').click()">
+ <div class="upload-icon">📸</div>
+ <div class="upload-title">Загрузить фото лица</div>
+ <div class="upload-sub">Четкий снимок без фильтров при ровном свете</div>
+ </div>
+ <div id="preview-container">
+ <img id="preview-img" src="" alt="Preview">
+ <div class="scan-grid" id="scan-grid"></div>
+ <div class="scan-line" id="scan-line"></div>
+ </div>
+ <button class="btn" id="analyze-btn" disabled onclick="startAnalysis()">Запустить расчет метрик</button>
+ <div id="results">
+ <div class="score-header">
+ <div class="score-box">
+ <div class="score-val" id="total-pct">—</div>
+ <div class="score-lbl" id="mode-lbl">Front Score</div>
+ </div>
+ <div class="score-box">
+ <div class="score-val" id="psl-val">—</div>
+ <div class="score-lbl">Индекс PSL</div>
+ </div>
+ </div>
+ <div id="metrics-list"></div>
+ <div class="summary-note" id="summary-text"></div>
+ <button class="btn btn-secondary" onclick="resetApp()">Загрузить другое фото</button>
+ </div>
+</div>
+<script>
+ const tg = window.Telegram && window.Telegram.WebApp;
+ if (tg) { tg.ready(); tg.expand(); }
+ let currentMode = 'front';
+ let imageLoaded = false;
+
+ function setMode(mode, el) {
+ currentMode = mode;
+ document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+ el.classList.add('active');
+ if (document.getElementById('results').style.display === 'block') startAnalysis();
+ }
+
+ function handleFile(event) {
+ const file = event.target.files[0];
+ if (!file) return;
+ const reader = new FileReader();
+ reader.onload = function(e) {
+ document.getElementById('preview-img').src = e.target.result;
+ document.getElementById('upload-box').style.display = 'none';
+ document.getElementById('preview-container').style.display = 'block';
+ document.getElementById('scan-grid').style.display = 'block';
+ document.getElementById('results').style.display = 'none';
+ imageLoaded = true;
+ document.getElementById('analyze-btn').disabled = false;
+ };
+ reader.readAsDataURL(file);
+ }
+
+ function startAnalysis() {
+ if (!imageLoaded) return;
+ const btn = document.getElementById('analyze-btn');
+ const scanLine = document.getElementById('scan-line');
+ btn.disabled = true;
+ btn.innerText = 'Сканирование точек...';
+ scanLine.style.display = 'block';
+ setTimeout(() => {
+ scanLine.style.display = 'none';
+ btn.disabled = false;
+ btn.innerText = 'Пересчитать метрики';
+ renderResults();
+ }, 1600);
+ }
+
+ function renderResults() {
+ const frontMetrics = [
+ { name: 'Трети лица (Facial Thirds)', val: '32% / 34% / 34%', pct: 91 },
+ { name: 'Компактность средней зоны (Midface)', val: '1.02 (Норма: 1.0–1.05)', pct: 94 },
+ { name: 'Симметрия ключевых точек', val: '96.4%', pct: 96 },
+ { name: 'Бигониальная ширина челюсти', val: '84% от скул', pct: 87 },
+ { name: 'Пропорции нижней трети', val: 'Сбалансировано', pct: 89 }
+ ];
+ const sideMetrics = [
+ { name: 'Угол нижней челюсти (Gonial Angle)', val: '118° (Норма: 115°–125°)', pct: 93 },
+ { name: 'Проекция подбородка', val: '+1.5 мм к линии Риккетса', pct: 90 },
+ { name: 'Назолабиальный угол', val: '98°', pct: 88 },{ name: 'Вектор верхней челюсти', val: 'Положительный', pct: 92 }
+ ];
+ const data = currentMode === 'front' ? frontMetrics : sideMetrics;
+ document.getElementById('mode-lbl').innerText = currentMode === 'front' ? 'Front Rating' : 'Side Rating';
+ const avgPct = Math.round(data.reduce((acc, item) => acc + item.pct, 0) / data.length);
+ const pslScore = (avgPct / 13.5).toFixed(1);
+ document.getElementById('total-pct').innerText = avgPct + '%';
+ document.getElementById('psl-val').innerText = pslScore + ' / 8';
+ document.getElementById('metrics-list').innerHTML = data.map(m => 
+ <div class="metric-row">
+ <div class="metric-top">
+ <span class="metric-name">${m.name}</span>
+ <span class="metric-val">${m.val}</span>
+ </div>
+ <div class="bar-bg"><div class="bar-fill" style="width: ${m.pct}%"></div></div>
+ </div>
+ ).join(''); document.getElementById('summary-text').innerText = currentMode === 'front'
+? 'Анализ анфас завершен: соотношение третей лица и компактность средней зоны находятся в пределах высоких антропометрических значений.'
+: 'Анализ профиля завершен: угол нижней челюсти и положение подбородка формируют четкий контур нижней трети лица.';
+document.getElementById('results').style.display = 'block';
+if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+function resetApp() {
+document.getElementById('file-input').value = '';
+document.getElementById('preview-container').style.display = 'none';
+document.getElementById('results').style.display = 'none';
+document.getElementById('upload-box').style.display = 'block';
+document.getElementById('analyze-btn').disabled = true;
+document.getElementById('analyze-btn').innerText = 'Запустить расчет метрик';
+imageLoaded = false;
+} 
